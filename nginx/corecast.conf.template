@@ -1,0 +1,54 @@
+# This server block handles the initial HTTP request for SSL setup
+# and all proxying *after* Certbot has run.
+server {
+    listen 80;
+    listen [::]:80;
+
+    # This placeholder will be replaced by the setup script
+    server_name __YOUR_DOMAIN__;
+
+    # Certbot will use this location for its HTTP-01 challenge
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+
+    # After Certbot runs, it will add a redirect here for port 80.
+
+    # --- Audio WebSocket ---
+    # Proxies wss://your-domain/audio -> ws://localhost:50350
+    # Certbot will add SSL settings, and this location will
+    # be used for the wss:// request.
+    location /audio {
+        proxy_pass http://127.0.0.1:50350; # Points to your Docker port
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 86400s; # Keep connection alive
+    }
+
+    # --- Waterfall WebSocket ---
+    # Proxies wss://your-domain/waterfall -> ws://localhost:50351
+    location /waterfall {
+        proxy_pass http://127.0.0.1:50351; # Points to your Docker port
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 86400s; # Keep connection alive
+    }
+
+    # --- Metrics API ---
+    # Proxies https://your-domain/metrics -> http://localhost:8001
+    location /metrics {
+        proxy_pass http://127.0.0.1:8001;
+        proxy_set_header Host $host;
+    }
+
+    # --- Other Service (Port 8002) ---
+    # Proxies https://your-domain/service2 -> http://localhost:8002
+    location /service2 {
+        proxy_pass http://127.0.0.1:8002;
+        proxy_set_header Host $host;
+    }
+}
